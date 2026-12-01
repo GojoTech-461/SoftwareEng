@@ -44,4 +44,9 @@ public class UserService {
         );
         return userRepository.save(user);
     }
+
+    @Transactional(readOnly = true)
+    public User getByEmail(String email){
+        return userRepository.findByEmailIgnoreCase(email).orElseThrow(() -> new NotFoundException("No user with email " + email));
+    }
 }
