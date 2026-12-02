@@ -1,15 +1,20 @@
 package ma.um6p.confsub.service;
 
-import ma.um6p.confsub.dto.ConferenceForm;
-import ma.um6p.confsub.model.*;
-import ma.um6p.confsub.repository.ConferenceRepository;
-import ma.um6p.confsub.repository.ConferenceRoleRepository;
-import ma.um6p.confsub.repository.UserRepository;
+import java.util.List;
+
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.*;
+import ma.um6p.confsub.dto.ConferenceForm;
+import ma.um6p.confsub.model.Conference;
+import ma.um6p.confsub.model.ConferencePhase;
+import ma.um6p.confsub.model.ConferenceRole;
+import ma.um6p.confsub.model.RoleType;
+import ma.um6p.confsub.model.User;
+import ma.um6p.confsub.repository.ConferenceRepository;
+import ma.um6p.confsub.repository.ConferenceRoleRepository;
+import ma.um6p.confsub.repository.UserRepository;
 
 @Service
 public class ConferenceService {
@@ -129,5 +134,41 @@ public class ConferenceService {
 
         conf.setPhase(next);
         return next;
+    }
+
+    @Transactional
+    public void removeMember(Long conferenceId, Long roleId, String chairEmail){
+        Conference conf = findWithTopics(conferenceId);
+        requireChair(conf, chairEmail);
+
+        ConferenceRole role = roleRepository.findById(roleId).filter(r -> r.getConference().getId().equals(conferenceId)).orElseThrow(()-> new NotFoundException("Member not found"));
+
+        if(role.getRole() == RoleType.AUTHOR){
+            throw new BusinessRuleException("Authors cannot be removed from this page.");
+        }
+
+        if(role.getRole() == RoleType.PC_CHAIR && roleRepository.countByConferenceIdAndRole(conferenceId, RoleType.PC_CHAIR) <= 1){
+            throw new BusinessRuleException("A conference must keep at least one PC chair.");
+        }
+
+        roleRepository.delete(role);
+    }
+
+    @Transactional
+    public void addMember(Long conferenceId, String memberEmail, RoleType role, String chairEmail){
+        Conference conf = findWithTopics(conferenceId);
+        requireChair(conf, chairEmail);
+
+        if(role != RoleType.REVIEWER && role != RoleType.PC_CHAIR){
+            throw new BusinessRuleException("The new member must be an reviewer or an PC chair");
+        }
+        if(memberEmail == null || memberEmail.isBlank()){
+            throw new BusinessRuleException("The member email must be given.");
+        }
+        User user = userRepository.findByEmailIgnoreCase(memberEmail.trim()).orElseThrow(() -> new BusinessRuleException("No registered user with email " + memberEmail.trim() + ". Ask this person to create an account first."));
+        if(roleRepository.existsByConferenceIdAndUserIdAndRole(conferenceId, user.getId(), role)){
+            throw new BusinessRuleException(user.getFullName() + " is already " + role.getLabel() + " of this conference.");
+        }
+        roleRepository.save(new ConferenceRole(user, conf, role));
     }
 }
