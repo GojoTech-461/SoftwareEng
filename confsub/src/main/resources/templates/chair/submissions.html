@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Submissions')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-1">
+        <h1 class="h3 m-0">Submissions</h1>
+        <a class="btn btn-outline-ink" th:href="@{/conferences/{id}/manage(id=${conference.id})}">Back to conference</a>
+    </div>
+    <p class="text-muted mb-4">
+        <strong th:text="${conference.acronym}">URD 2027</strong> &middot;
+        phase: <span th:text="${conference.phase.label}">Under review</span>
+    </p>
+
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <div class="alert alert-info" th:if="${conference.phase.name() == 'OPEN' or conference.phase.name() == 'DRAFT'}">
+        Reviewers can be assigned once the conference is in the <strong>Under review</strong> phase.
+    </div>
+
+    <div class="empty" th:if="${#lists.isEmpty(summaries)}">
+        <strong>No paper has been submitted yet.</strong>
+        Papers appear here as soon as authors submit them.
+    </div>
+
+    <table class="table table-hover align-middle" th:unless="${#lists.isEmpty(summaries)}">
+        <thead>
+        <tr><th>#</th><th>Paper</th><th>Status</th><th>Reviews</th><th>Average score</th><th>Decision</th><th></th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="s : ${summaries}">
+            <td th:text="${s.submission.id}">1</td>
+            <td>
+                <strong th:text="${s.submission.title}">Title</strong>
+                <div class="small text-muted">
+                    <span th:each="a, it : ${s.submission.authors}" th:text="${a.fullName} + ${it.last ? '' : ', '}"></span>
+                </div>
+            </td>
+            <td><span th:replace="~{fragments/badges :: status(${s.submission.status})}"></span></td>
+            <td th:text="${s.reviewed} + ' / ' + ${s.assigned}">1 / 2</td>
+            <td th:text="${s.averageScore != null} ? ${#numbers.formatDecimal(s.averageScore, 1, 2)} : '-'">-</td>
+            <td>
+                <span th:if="${s.decision != null}" th:text="${s.decision.outcome.label}"
+                      th:classappend="${s.decision.outcome.name() == 'ACCEPT'} ? 'text-success fw-semibold' : 'text-danger fw-semibold'"></span>
+                <span th:if="${s.decision == null}" class="text-muted">-</span>
+            </td>
+            <td class="text-end">
+                <a class="btn btn-sm btn-outline-primary"
+                   th:href="@{/conferences/{cid}/submissions/{sid}(cid=${conference.id}, sid=${s.submission.id})}">Open</a>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+</body>
+</html>

@@ -1,0 +1,531 @@
+\documentclass[12pt,a4paper,titlepage]{article}
+
+% ===================== PREAMBLE =====================
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[english]{babel}
+\usepackage[T1]{fontenc}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, shapes.geometric}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}       % always load last
+
+\setlist{itemsep=2pt}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\graphicspath{{figures/}}
+
+% Code listings (commands, small code excerpts)
+\lstset{basicstyle=\ttfamily\small, columns=fullflexible, breaklines=true,
+        frame=single, rulecolor=\color{gray!50}, xleftmargin=4pt, xrightmargin=4pt}
+
+% Placeholder for a screenshot of the running application.
+% Replace with \includegraphics[width=\textwidth]{figures/<file>.png} when you have the image.
+\newcommand{\screenshot}[1]{%
+  \fbox{\parbox[c][4cm][c]{0.95\textwidth}{\centering\color{gray}\small
+  Screenshot to insert: #1}}}
+
+% ===================== TITLE =====================
+\title{{\Huge\bfseries Final Report}\\[0.5cm]
+       {\LARGE Conference Submission System}\\[0.3cm]
+       {\Large Software Engineering Project}}
+\author{\Large Thiam Mouhamadou Taha and Hamed Pafadnam}
+\date{{\large Supervisor: Dr. Imane Fouad}\\[0.1cm]
+      {\large UM6P -- College of Computing}\\[0.5cm]
+      {\large \today}}
+
+% ===================== DOCUMENT =====================
+\begin{document}
+\maketitle
+
+\tableofcontents
+\newpage
+
+% ===================================================
+\section{Introduction}
+
+\subsection{Context}
+
+Academic events such as student research days and workshops all follow the same
+review process: authors submit papers, a program committee reviews them, and the
+chairs decide which papers are accepted. Small events often manage this process
+by e-mail and shared spreadsheets, which is error-prone and makes double-blind
+reviewing hard to guarantee. Existing tools (EasyChair, HotCRP, Microsoft CMT,
+OpenReview) are powerful but either hosted by a third party or complex to
+install for a single small event.
+
+\subsection{Objectives}
+
+The goal of this project was to design and build a \emph{Conference Submission
+System}: a simple, self-hosted web application written in Java that supports the
+whole review workflow:
+\begin{center}
+create the conference $\rightarrow$ submit papers $\rightarrow$ assign reviewers
+$\rightarrow$ review (double-blind) $\rightarrow$ decide and publish.
+\end{center}
+
+\subsection{Scope of this report}
+
+This report describes the final state of the system. It builds on two earlier
+deliverables: the Feasibility Study and the Software Requirements Specification
+(SRS, IEEE 830). Section~\ref{sec:requirements} summarizes which requirements
+were implemented. Section~\ref{sec:design} presents the design,
+Section~\ref{sec:implementation} the implementation, Section~\ref{sec:testing}
+the testing strategy, and Section~\ref{sec:management} the project management.
+Section~\ref{sec:limits} discusses the limitations and future work.
+
+% ===================================================
+\section{Requirements Summary}
+\label{sec:requirements}
+
+\subsection{Actors}
+
+The system has five human actors. Roles are given \textbf{per conference}: the
+same person can be an author in one conference and a reviewer in another.
+
+\noindent\begin{tabularx}{\textwidth}{l L}
+  \toprule
+  \textbf{Actor} & \textbf{Main actions} \\
+  \midrule
+  Visitor & Browse the open calls for papers, create an account. \\
+  Author & Submit a paper, edit it before the deadline, withdraw it, read the decision and the reviews. \\
+  Reviewer & See the assigned papers (without author names) and write reviews. \\
+  PC chair & Create and configure a conference, manage the committee, assign reviewers, decide, publish. \\
+  Administrator & Manage user accounts (not implemented, see Section~\ref{sec:limits}). \\
+  \bottomrule
+\end{tabularx}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{use_case_diagram.png}
+  \caption{Use case diagram}
+  \label{fig:usecase}
+\end{figure}
+
+\subsection{Implementation status}
+
+Table~\ref{tab:status} gives the status of the 42 functional requirements of the
+SRS, grouped by area.
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{6.4cm} >{\raggedright\arraybackslash}p{5.4cm}}
+  \caption{Status of the functional requirements}\label{tab:status}\\
+  \toprule
+  \textbf{Area} & \textbf{Implemented} & \textbf{Not implemented} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Area} & \textbf{Implemented} & \textbf{Not implemented} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  Accounts (FR-ACC) & 01 registration, 02 unique e-mail, 03 login and logout, 07 roles per conference &
+      04 profile update (Conditional), 05 password reset (Optional), 06 account deactivation by the administrator \\
+  \addlinespace
+  Conferences (FR-CON) & All: 01 creation, 02 configuration, 03 date order, 04 phases, 05 reviewers, 06 extra PC chairs, 07 public list, 08 deadline check & -- \\
+  \addlinespace
+  Submissions (FR-SUB) & 01 submission, 02 PDF up to 10~MB, 03 authors and co-authors, 04 edit before deadline, 05 timestamps, 06 withdrawal, 07 ``My submissions'' &
+      08 camera-ready version (Optional) \\
+  \addlinespace
+  Assignment (FR-ASG) & 01 manual assignment, 02 conflict check, 04 removal before review &
+      03 same-institution warning, 05 bidding, 06 automatic assignment (all Optional) \\
+  \addlinespace
+  Reviews (FR-REV) & 01 assigned papers, 02 anonymous paper, 03 review form, 04 edit until deadline, 05 other reviews hidden, 07 reviewers hidden from authors &
+      06 declining an assignment (Conditional) \\
+  \addlinespace
+  Decisions (FR-DEC) & 01 overview with average score, 02 Accept/Reject, 03 publication, 04 visible after publication &
+      05 e-mail notifications, 06 CSV export (Optional) \\
+\end{longtable}
+
+All \textbf{Essential} requirements are implemented except FR-ACC-06 (account
+deactivation): the \texttt{enabled} attribute already exists in the
+\texttt{User} entity and is checked at login, but there is no administration
+page yet. None of the Optional requirements were implemented, as planned in the
+Feasibility Study.
+
+% ===================================================
+\section{Design}
+\label{sec:design}
+
+\subsection{Architecture}
+
+The application follows a classic three-layer architecture
+(Figure~\ref{fig:architecture}). Each layer only talks to the layer directly
+below it.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      layer/.style={draw, rounded corners, minimum width=10.5cm, minimum height=1.1cm, align=center, fill=gray!8},
+      every edge/.style={draw, -{Stealth}}]
+    \node[layer] (web)  {\textbf{Web layer} -- Spring MVC controllers + Thymeleaf pages\\\small\texttt{HomeController, ConferenceController, SubmissionController, \dots}};
+    \node[layer, below=0.6cm of web] (biz) {\textbf{Business layer} -- services (rules, security checks, transactions)\\\small\texttt{ConferenceService, SubmissionService, ReviewService, FileStorageService}};
+    \node[layer, below=0.6cm of biz] (data) {\textbf{Data access layer} -- Spring Data JPA repositories\\\small\texttt{ConferenceRepository, SubmissionRepository, AssignmentRepository, \dots}};
+    \node[draw, cylinder, shape border rotate=90, aspect=0.2, minimum width=3cm, minimum height=1.2cm,
+          below=0.6cm of data, fill=gray!8, align=center] (db) {PostgreSQL};
+    \draw[-{Stealth}] (web) -- (biz);
+    \draw[-{Stealth}] (biz) -- (data);
+    \draw[-{Stealth}] (data) -- (db);
+  \end{tikzpicture}
+  \caption{Three-layer architecture}
+  \label{fig:architecture}
+\end{figure}
+
+The source code is organized in packages that mirror these layers:
+
+\noindent\begin{tabularx}{\textwidth}{l L}
+  \toprule
+  \textbf{Package} & \textbf{Content} \\
+  \midrule
+  \texttt{controller} & Web layer: URLs, form handling, redirections, flash messages. \\
+  \texttt{service} & Business rules and authorization checks, business exceptions. \\
+  \texttt{repository} & Data access interfaces; Spring generates the SQL from the method names. \\
+  \texttt{model} & JPA entities and enumerations (the class diagram). \\
+  \texttt{dto} & Form objects with their validation rules, separate from the entities. \\
+  \texttt{config} & Spring Security configuration. \\
+  \bottomrule
+\end{tabularx}
+
+\subsection{Data model}
+
+Figure~\ref{fig:class} shows the class diagram of the implemented version. Each
+class is a JPA entity stored in its own table; enumerations are stored as text.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{class_diagram.png}
+  \caption{Class diagram (implemented version)}
+  \label{fig:class}
+\end{figure}
+
+Compared with the first sketch of the class diagram, three changes were made
+during the implementation:
+\begin{itemize}
+  \item \texttt{User} has an \texttt{enabled} attribute, prepared for account deactivation (FR-ACC-06).
+  \item \texttt{Assignment} has no status enumeration: an assignment is ``completed'' as soon as its \texttt{Review} exists, which avoids keeping two pieces of data in sync.
+  \item \texttt{SubmissionAuthor} has an \emph{optional} link to \texttt{User}: a co-author does not need an account. When an account with the same e-mail exists, the link is made and the co-author gets the Author role.
+\end{itemize}
+
+\subsection{Key design decisions}
+
+\begin{description}[style=nextline, leftmargin=0.5cm]
+  \item[Roles per conference.] A \texttt{ConferenceRole} links a user, a
+    conference and a role. A unique constraint on the three columns prevents
+    duplicates at the database level, even if the code forgot to check.
+  \item[Explicit life cycle.] The phases are an enumeration with a
+    \texttt{next()} method, so a conference can only move forward. Many rules
+    depend on the phase: submissions are accepted only in \emph{Open} and before
+    the deadline, assignments and decisions only in \emph{Under review}.
+  \item[Atomic publication.] Moving to \emph{Decisions published} is refused
+    while a non-withdrawn paper has no decision. Otherwise, every submission
+    becomes \emph{Accepted} or \emph{Rejected} in the same transaction.
+  \item[Double-blind by construction.] The reviewer page never loads the
+    authors, and the downloaded PDF is renamed \texttt{submission-N.pdf}.
+    Authors see the score, confidence and comments of each review, but never the
+    reviewer's name nor the confidential comments.
+  \item[Form objects (DTOs).] Forms are bound to dedicated classes
+    (\texttt{ConferenceForm}, \texttt{SubmissionForm}, \texttt{ReviewForm}) and
+    never directly to entities, so a user cannot change fields such as the phase
+    or the id by adding parameters to a request.
+  \item[Loading strategy.] Relations are loaded lazily by default; queries that
+    feed a page use \texttt{@EntityGraph} to load the needed relations in one SQL
+    query. Authors of a submission are stored in an ordered \texttt{Set} so that
+    they can be loaded together with the topics without duplicates.
+\end{description}
+
+\subsection{Example of interaction}
+
+Figure~\ref{fig:sequence} shows how the system handles the assignment of a
+reviewer, including the conflict-of-interest rule (FR-ASG-02).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{review_sequence.png}
+  \caption{Sequence diagram: the PC chair assigns a reviewer}
+  \label{fig:sequence}
+\end{figure}
+
+% ===================================================
+\section{Implementation}
+\label{sec:implementation}
+
+\subsection{Technology stack}
+
+\noindent\begin{tabularx}{\textwidth}{l L}
+  \toprule
+  \textbf{Concern} & \textbf{Technology} \\
+  \midrule
+  Language & Java 21 (code compiled for Java 21, run on JDK 21 or later) \\
+  Framework & Spring Boot 4.1 (Spring MVC, Spring Data JPA, Spring Security) \\
+  User interface & Thymeleaf templates, Bootstrap 5 and a custom style sheet \\
+  Persistence & Hibernate 7 and PostgreSQL 18 \\
+  Build and tools & Maven (wrapper), Git and GitHub, VS Code, PlantUML \\
+  Tests & JUnit 5 and Mockito \\
+  \bottomrule
+\end{tabularx}
+
+\subsection{Modules}
+
+The implementation followed the tasks of the schedule:
+
+\noindent\begin{tabularx}{\textwidth}{l L}
+  \toprule
+  \textbf{Task} & \textbf{Main classes and pages} \\
+  \midrule
+  T4 Skeleton, login & \texttt{User}, \texttt{UserService}, \texttt{CustomUserDetailsService}, \texttt{SecurityConfig}; login and registration pages. \\
+  T6 Conferences & \texttt{Conference}, \texttt{Topic}, \texttt{ConferenceRole}, \texttt{ConferenceService}, \texttt{ConferenceController}; home page, ``My conferences'', creation and management pages. \\
+  T7 Submission & \texttt{Submission}, \texttt{SubmissionAuthor}, \texttt{FileStorageService}, \texttt{SubmissionService}, \texttt{SubmissionController}; submission form, ``My submissions'', submission page. \\
+  T8 Review & \texttt{Assignment}, \texttt{Review}, \texttt{ReviewService}, \texttt{ReviewController}; ``My reviews'' and review form. \\
+  T9 Decision & \texttt{Decision}, \texttt{ChairSubmissionController}; submissions table of the PC chair, decision form, publication. \\
+  \bottomrule
+\end{tabularx}
+
+\subsection{Security}
+
+\begin{itemize}
+  \item Passwords are hashed with BCrypt and never stored in clear (NFR-SEC-01).
+  \item Every page requires authentication except the home page, login and
+    registration (NFR-SEC-02).
+  \item Authorization is checked \textbf{in the services}, not only in the pages:
+    for example, every method that changes a conference first checks that the
+    user is one of its PC chairs and throws \texttt{AccessDeniedException}
+    otherwise, which shows a 403 page (NFR-SEC-03).
+  \item All forms are protected against CSRF; logout is a POST request (NFR-SEC-04).
+  \item PDF files are stored outside the public folder under a random name, and
+    can be downloaded only by the authors, the PC chairs and the assigned
+    reviewers (NFR-SEC-05). The server checks the size (10~MB) and that the file
+    really starts with the PDF signature \texttt{\%PDF}.
+\end{itemize}
+
+\subsection{User interface}
+
+The pages share a layout fragment (head, navigation bar, messages), so a change
+of the navigation is made in one place. The style sheet gives the site an
+academic identity: navy and white colors, a serif font for headings, and, on the
+home page, conference cards that start with a large deadline date block, since
+the deadline is the first thing an author looks for. Errors are shown next to
+the corresponding field (NFR-USA-03) and business errors as a message at the top
+of the page.
+
+The screenshots below follow one paper through the whole workflow, using the
+demonstration data of the acceptance scenario (Section~\ref{sec:acceptance}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/home.png}
+  \caption{Home page: open calls for papers, with the deadline block}
+  \label{fig:home}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/my-submissions.png}
+  \caption{Author view: the list of the author's submissions and their status}
+  \label{fig:mysubmissions}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/manage.png}
+    \caption{PC chair view: conference management (phase, configuration, committee)}
+    \label{fig:manage}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/review-form.png}
+    \caption{Reviewer view: no author name and no file name (double-blind review, FR-REV-02)}
+    \label{fig:reviewform}
+  \end{minipage}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/author-result.png}
+  \caption{Author view after publication: decision and anonymous review
+  (score $+2$, confidence 4/5), without the reviewer's name or confidential comments}
+  \label{fig:authorresult}
+\end{figure}
+
+% ===================================================
+\section{Testing}
+\label{sec:testing}
+
+\subsection{Unit tests}
+
+Business rules are tested with JUnit~5. The services are tested in isolation:
+the repositories are replaced by Mockito mocks, so the tests do not need a
+database and run in a few seconds. Table~\ref{tab:tests} lists the test classes.
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{4.4cm} >{\centering\arraybackslash}p{1.2cm} >{\raggedright\arraybackslash}p{8.8cm}}
+  \caption{Unit tests}\label{tab:tests}\\
+  \toprule
+  \textbf{Test class} & \textbf{Tests} & \textbf{What is checked} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Test class} & \textbf{Tests} & \textbf{What is checked} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  \texttt{ConferencePhaseTest} & 2 & Phases move forward one at a time; \emph{Closed} is the last phase. \\
+  \texttt{ConferenceTest} & 3 & Submissions open only in phase \emph{Open} and before the deadline; editability. \\
+  \texttt{ConferenceFormTest} & 5 & Order of the three dates; topics trimmed, without blank lines or duplicates. \\
+  \texttt{SubmissionFormTest} & 4 & Parsing of the co-author lines and clear error messages. \\
+  \texttt{ConferenceServiceTest} & 15 & Creator becomes PC chair; only a PC chair can update; topics locked after \emph{Draft}; phase rules; publication refused while a decision is missing; statuses updated on publication; last PC chair kept; unknown and duplicate members refused. \\
+  \texttt{SubmissionServiceTest} & 11 & Submission with authors and Author role; refused after the deadline or with a foreign topic; withdrawal rules; access to the submission page and to the PDF; anonymous file name for reviewers; decision hidden before publication. \\
+  \texttt{ReviewServiceTest} & 13 & Assignment of a committee member; authors and co-authors (also matched by e-mail) cannot review their paper; phase and duplicate checks; completed assignments cannot be removed; review saved and refused after the deadline; decisions. \\
+  \midrule
+  \textbf{Total} & \textbf{53} & \\
+\end{longtable}
+
+The tests are run with the Maven wrapper from the \texttt{confsub} folder:
+\begin{lstlisting}
+.\mvnw.cmd test
+\end{lstlisting}
+The generated \texttt{ConfsubApplicationTests} class also starts the whole
+application, so PostgreSQL must be running.
+
+\textbf{Result.} On 6 December 2026, \texttt{mvnw test} ran 54 tests (the 53 unit
+tests and \texttt{ConfsubApplicationTests}): 54 passed, with 0 failures, 0 errors
+and 0 skipped (\textsc{build success}, 17.9~s).
+
+\subsection{Acceptance scenario}
+\label{sec:acceptance}
+
+The complete workflow was checked manually in the browser with three accounts
+(A: PC chair, B: author, C: reviewer). This scenario is also the plan of the
+final demonstration.
+
+\begin{longtable}{>{\centering\arraybackslash}p{0.6cm} >{\raggedright\arraybackslash}p{6.4cm} >{\raggedright\arraybackslash}p{6.9cm}}
+  \toprule
+  \textbf{\#} & \textbf{Action} & \textbf{Expected result} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  1 & A creates a conference, adds C as reviewer, opens it. & The conference appears on the home page. \\
+  2 & B submits a file that is not a PDF. & Error message, nothing is stored. \\
+  3 & B submits a PDF with one co-author. & Submission page; B gets the Author role. \\
+  4 & A moves to \emph{Under review} and opens the paper. & B is not proposed as a reviewer. \\
+  5 & A assigns C. & C appears as ``Pending''. \\
+  6 & C opens the paper from ``My reviews''. & No author name; PDF named \texttt{submission-N.pdf}. \\
+  7 & C saves a review. & The assignment becomes ``Submitted''. \\
+  8 & A reads the review and records ``Accept''. & The decision is saved. \\
+  9 & A moves to \emph{Decisions published}. & The paper becomes ``Accepted''. \\
+  10 & B opens the submission. & Decision and review visible, without the reviewer's name or confidential comments. \\
+\end{longtable}
+
+% ===================================================
+\section{Project Management}
+\label{sec:management}
+
+\subsection{Planning and actual progress}
+
+\noindent\begin{tabularx}{\textwidth}{l l l L}
+  \toprule
+  \textbf{Task} & \textbf{Planned} & \textbf{Done} & \textbf{Comment} \\
+  \midrule
+  T1--T3 Feasibility, SRS & 09--19/11 & 19/11 & On time. \\
+  T4 Skeleton, login & 16--19/11 & 18/11 & Environment set-up took most of the time. \\
+  T5 Design & 16--26/11 & 06/12 & Diagrams updated at the end to match the code. \\
+  T6 Conferences & 23--26/11 & 06/12 & About one week late. \\
+  T7--T9 Submission, review, decision & 30/11--10/12 & 06/12 & Done together to recover the delay. \\
+  T11 Tests & 07--17/12 & 06/12 & 53 unit tests written; all pass. \\
+  T12--T13 Report, presentation & 07--20/12 & & In progress. \\
+  \bottomrule
+\end{tabularx}
+
+\medskip
+The main delay came from T6, which was the first module built on top of the
+skeleton and required learning JPA relations, validation and Thymeleaf forms.
+Once these patterns were in place, T7 to T9 reused them and went much faster,
+so the minimum viable product (milestone M3) was reached before its deadline of
+10 December.
+
+\subsection{Collaboration and version control}
+
+The code is hosted in a shared GitHub repository. Each working session starts
+with \texttt{git pull} and ends with a commit and a push; when a push is
+refused because the remote branch has new commits, \texttt{git pull --rebase}
+keeps a linear history. Uploaded PDF files and build outputs are excluded with
+\texttt{.gitignore}.
+
+\subsection{Difficulties and lessons learned}
+
+\begin{itemize}
+  \item \textbf{Development environment.} Several sessions were lost on
+    environment issues: a forgotten PostgreSQL password, a database service not
+    started, a project copy in a synchronized OneDrive folder, and a second copy
+    downloaded as a ZIP and therefore not linked to Git. Lesson: keep a single
+    working copy, outside synchronized folders, and document the set-up.
+  \item \textbf{Reading errors.} Most errors were solved by reading the last
+    \texttt{Caused by} line of the stack trace, which gives the exact cause and,
+    for templates, the line and column.
+  \item \textbf{Names matter.} Spring Data derives queries from method names and
+    Thymeleaf calls getters by name: a single wrong letter (\texttt{getlabel},
+    \texttt{SubmissionDeadLine}) only fails at run time.
+\end{itemize}
+
+% ===================================================
+\section{Limitations and Future Work}
+\label{sec:limits}
+
+\begin{itemize}
+  \item \textbf{Administration} (FR-ACC-06): add an administrator page to list,
+    deactivate and reactivate accounts; the data model is ready.
+  \item \textbf{E-mail notifications} (FR-DEC-05): send a confirmation after a
+    submission and a message when decisions are published, with Spring Mail.
+  \item \textbf{Assignment help}: warn when a reviewer and an author share an
+    institution (FR-ASG-03), then suggest reviewers from the topics (FR-ASG-06).
+  \item \textbf{Camera-ready versions and CSV export} (FR-SUB-08, FR-DEC-06).
+  \item \textbf{Tests}: add integration tests of the controllers and of the
+    repositories with a test database, and measure the coverage (NFR-MNT-02).
+  \item \textbf{Deployment}: package the application as a single JAR with a
+    production configuration (HTTPS, secrets outside the source code, backups).
+\end{itemize}
+
+% ===================================================
+\section{Conclusion}
+
+The Conference Submission System covers the complete review workflow of a small
+academic event: a PC chair creates and configures a conference, authors submit
+papers, reviewers evaluate them in double-blind mode, and the chair records and
+publishes the decisions. All essential requirements are implemented except the
+administration page, and the business rules that matter most (deadlines, phases,
+conflicts of interest, anonymity) are enforced on the server and covered by unit
+tests. Beyond the product, the project was an opportunity to apply a complete
+software engineering process, from feasibility and requirements to design,
+implementation, testing and planning, and to learn the Spring ecosystem in a few
+weeks.
+
+% ===================================================
+\appendix
+
+\section{Installation}
+
+\begin{enumerate}
+  \item Install Java 21 (or later), PostgreSQL and Git.
+  \item Create the database:
+\begin{lstlisting}
+CREATE USER confsub WITH PASSWORD 'confsub';
+CREATE DATABASE confsub OWNER confsub;
+\end{lstlisting}
+  \item Clone the repository and start the application from the \texttt{confsub} folder:
+\begin{lstlisting}
+git clone https://github.com/GojoTech-461/SoftwareEng.git
+cd SoftwareEng\confsub
+.\mvnw.cmd spring-boot:run
+\end{lstlisting}
+  \item Open \url{http://localhost:8080}. Tables are created automatically at the first start.
+\end{enumerate}
+
+\end{document}

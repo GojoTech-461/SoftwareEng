@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Submit a paper')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container" style="max-width: 860px;">
+    <h1 class="h3 mb-1">Submit a paper</h1>
+    <p class="text-muted mb-4">
+        <strong th:text="${conference.acronym}">URD 2027</strong> &middot;
+        <span th:text="${conference.name}">Name</span>. Deadline:
+        <strong th:text="${#temporals.format(conference.submissionDeadline, 'dd MMM yyyy, HH:mm')}">15 Dec 2026, 23:59</strong>
+    </p>
+
+    <!-- enctype is required to send a file -->
+    <form th:action="@{/conferences/{id}/submit(id=${conference.id})}" th:object="${form}" method="post"
+          enctype="multipart/form-data" class="card card-body" novalidate>
+        <div th:replace="~{submissions/form-fields :: fields(${conference}, true)}"></div>
+        <button type="submit" class="btn btn-primary">Submit paper</button>
+    </form>
+</div>
+</body>
+</html>

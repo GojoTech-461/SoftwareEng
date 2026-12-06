@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Submission')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container" style="max-width: 960px;">
+    <div class="d-flex justify-content-between align-items-start gap-3 mb-1">
+        <h1 class="h3 m-0" th:text="${submission.title}">Title</h1>
+        <span th:replace="~{fragments/badges :: status(${submission.status})}"></span>
+    </div>
+    <p class="text-muted mb-4">
+        Submission #<span th:text="${submission.id}">1</span> &middot;
+        <a th:href="@{/conferences/{id}/submissions(id=${conference.id})}">All submissions</a>
+    </p>
+
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <!-- ===== Paper (the PC chair sees the authors) ===== -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <h2 class="h5 mb-3">Paper</h2>
+            <dl class="row mb-0">
+                <dt class="col-sm-3">Authors</dt>
+                <dd class="col-sm-9">
+                    <div th:each="a : ${submission.authors}">
+                        <span th:text="${a.fullName}">Name</span>
+                        <span class="text-muted" th:text="'(' + ${a.email} + ')'"></span>
+                    </div>
+                </dd>
+                <dt class="col-sm-3">Topics</dt>
+                <dd class="col-sm-9">
+                    <span class="badge text-bg-secondary me-1" th:each="t : ${submission.topics}" th:text="${t.name}"></span>
+                </dd>
+                <dt class="col-sm-3">Abstract</dt>
+                <dd class="col-sm-9" style="white-space: pre-line;" th:text="${submission.abstractText}"></dd>
+                <dt class="col-sm-3">PDF</dt>
+                <dd class="col-sm-9"><a th:href="@{/submissions/{id}/pdf(id=${submission.id})}" target="_blank">Open the PDF</a></dd>
+            </dl>
+        </div>
+    </div>
+
+    <!-- ===== Reviewers (FR-ASG-01, FR-ASG-02, FR-ASG-04) ===== -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <h2 class="h5 mb-3">Reviewers</h2>
+
+            <p class="text-muted" th:if="${#lists.isEmpty(assignments)}">No reviewer assigned yet.</p>
+
+            <table class="table align-middle" th:unless="${#lists.isEmpty(assignments)}">
+                <thead><tr><th>Reviewer</th><th>Review</th><th>Score</th><th>Confidence</th><th></th></tr></thead>
+                <tbody>
+                <tr th:each="a : ${assignments}">
+                    <td>
+                        <span th:text="${a.reviewer.fullName}">Name</span>
+                        <div class="small text-muted" th:text="${a.reviewer.email}"></div>
+                    </td>
+                    <td>
+                        <span class="badge text-bg-success" th:if="${a.completed}">Submitted</span>
+                        <span class="badge text-bg-light border" th:unless="${a.completed}">Pending</span>
+                    </td>
+                    <td th:text="${a.completed} ? ${a.review.score > 0 ? '+' + a.review.score : a.review.score} : '-'">-</td>
+                    <td th:text="${a.completed} ? ${a.review.confidence} + '/5' : '-'">-</td>
+                    <td class="text-end">
+                        <form th:unless="${a.completed}" method="post" class="m-0"
+                              th:action="@{/conferences/{cid}/submissions/{sid}/assignments/{aid}/delete(cid=${conference.id}, sid=${submission.id}, aid=${a.id})}"
+                              onsubmit="return confirm('Remove this reviewer?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+
+            <!-- Assign: only committee members who are not authors and not already assigned -->
+            <form th:if="${conference.phase.name() == 'UNDER_REVIEW' and submission.status.name() == 'SUBMITTED'}"
+                  th:action="@{/conferences/{cid}/submissions/{sid}/assign(cid=${conference.id}, sid=${submission.id})}"
+                  method="post" class="row g-2">
+                <div class="col-md-8">
+                    <select name="reviewerId" class="form-select" th:disabled="${#lists.isEmpty(candidates)}">
+                        <option value="" th:text="${#lists.isEmpty(candidates)} ? 'No committee member available' : 'Choose a committee member'"></option>
+                        <option th:each="u : ${candidates}" th:value="${u.id}"
+                                th:text="${u.fullName} + ' (' + ${u.email} + ')'"></option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-outline-primary w-100" th:disabled="${#lists.isEmpty(candidates)}">Assign reviewer</button>
+                </div>
+            </form>
+            <p class="small text-muted mb-0 mt-2" th:if="${conference.phase.name() == 'UNDER_REVIEW'}">
+                Authors of the paper are never offered as reviewers. Add committee members on the conference page.
+            </p>
+        </div>
+    </div>
+
+    <!-- ===== Full reviews, including confidential comments (PC only) ===== -->
+    <div class="card mb-4" th:each="a, it : ${assignments}" th:if="${a.completed}">
+        <div class="card-body">
+            <div class="d-flex gap-3 mb-2">
+                <strong th:text="${a.reviewer.fullName}">Reviewer</strong>
+                <span>Score: <strong th:text="${a.review.score > 0 ? '+' + a.review.score : a.review.score}">+1</strong></span>
+                <span class="text-muted">Confidence: <span th:text="${a.review.confidence}">3</span>/5</span>
+            </div>
+            <h3 class="h6 mt-3">Comments to the authors</h3>
+            <p style="white-space: pre-line;" th:text="${a.review.commentsToAuthors}"></p>
+            <div th:if="${a.review.confidentialComments != null}">
+                <h3 class="h6">Confidential comments to the PC</h3>
+                <p class="mb-0" style="white-space: pre-line;" th:text="${a.review.confidentialComments}"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Decision (FR-DEC-02) ===== -->
+    <div class="card mb-5">
+        <div class="card-body">
+            <h2 class="h5 mb-3">Decision</h2>
+            <p th:if="${decision != null}">
+                Current decision: <strong th:text="${decision.outcome.label}">Accept</strong>
+                <span class="text-muted" th:text="'(saved ' + ${#temporals.format(decision.decidedAt, 'dd MMM yyyy, HH:mm')} + ')'"></span>
+            </p>
+
+            <form th:if="${conference.phase.name() == 'UNDER_REVIEW' and submission.status.name() == 'SUBMITTED'}"
+                  th:action="@{/conferences/{cid}/submissions/{sid}/decision(cid=${conference.id}, sid=${submission.id})}"
+                  method="post">
+                <div class="d-flex gap-4 mb-3">
+                    <div class="form-check" th:each="o : ${outcomes}">
+                        <input class="form-check-input" type="radio" name="outcome" th:id="'outcome-' + ${o.name()}"
+                               th:value="${o.name()}" th:checked="${decision != null and decision.outcome == o}">
+                        <label class="form-check-label" th:for="'outcome-' + ${o.name()}" th:text="${o.label}">Accept</label>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label for="comment" class="form-label">Comment to the authors <span class="text-muted fw-normal">(optional)</span></label>
+                    <textarea id="comment" name="comment" rows="3" class="form-control"
+                              th:text="${decision != null ? decision.comment : ''}"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">Save decision</button>
+                <div class="form-text">Authors see decisions only after you move the conference to "Decisions published".</div>
+            </form>
+            <p class="text-muted mb-0" th:unless="${conference.phase.name() == 'UNDER_REVIEW'}">
+                Decisions are recorded during the Under review phase.
+            </p>
+        </div>
+    </div>
+</div>
+</body>
+</html>

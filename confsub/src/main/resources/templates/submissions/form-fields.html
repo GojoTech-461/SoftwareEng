@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+  Fields of the submission form, shared by the "submit" and "edit" pages.
+  Parameters: conference (to list its topics), pdfRequired (true when submitting).
+  Must be placed inside a <form th:object="${form}" enctype="multipart/form-data">.
+-->
+<div th:fragment="fields(conference, pdfRequired)">
+
+    <!-- Errors that are not linked to one field (e.g. "The file is not a PDF.") -->
+    <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}">
+        <div th:each="e : ${#fields.globalErrors()}" th:text="${e}"></div>
+    </div>
+
+    <div class="mb-3">
+        <label for="title" class="form-label">Title</label>
+        <input type="text" th:field="*{title}" class="form-control" th:errorclass="is-invalid">
+        <div class="invalid-feedback" th:errors="*{title}"></div>
+    </div>
+
+    <div class="mb-3">
+        <label for="abstractText" class="form-label">Abstract</label>
+        <textarea th:field="*{abstractText}" rows="6" class="form-control" th:errorclass="is-invalid"></textarea>
+        <div class="invalid-feedback" th:errors="*{abstractText}"></div>
+    </div>
+
+    <div class="mb-3">
+        <label for="keywords" class="form-label">Keywords <span class="text-muted fw-normal">(optional, separated by commas)</span></label>
+        <input type="text" th:field="*{keywords}" class="form-control" th:errorclass="is-invalid">
+        <div class="invalid-feedback" th:errors="*{keywords}"></div>
+    </div>
+
+    <div class="mb-3">
+        <span class="form-label d-block">Topics</span>
+        <div class="d-flex flex-wrap gap-3">
+            <div class="form-check" th:each="t : ${conference.topics}">
+                <input class="form-check-input" type="checkbox" th:field="*{topicIds}" th:value="${t.id}">
+                <label class="form-check-label" th:for="${#ids.prev('topicIds')}" th:text="${t.name}">Topic</label>
+            </div>
+        </div>
+        <div class="text-danger small mt-1" th:if="${#fields.hasErrors('topicIds')}" th:errors="*{topicIds}"></div>
+    </div>
+
+    <div class="mb-3">
+        <label for="coAuthorsText" class="form-label">Co-authors <span class="text-muted fw-normal">(optional)</span></label>
+        <textarea th:field="*{coAuthorsText}" rows="3" class="form-control" th:errorclass="is-invalid"
+                  placeholder="One per line: Full name, email@example.com"></textarea>
+        <div class="invalid-feedback" th:errors="*{coAuthorsText}"></div>
+        <div class="form-text">You are added automatically as the first author.</div>
+    </div>
+
+    <div class="mb-4">
+        <label for="pdf" class="form-label">
+            PDF file <span class="text-muted fw-normal" th:text="${pdfRequired} ? '(max. 10 MB)' : '(optional: choose a file only to replace the current one)'"></span>
+        </label>
+        <input type="file" id="pdf" name="pdf" class="form-control" accept="application/pdf">
+        <div class="form-text">Remove author names from the PDF: reviews are double-blind.</div>
+    </div>
+</div>
+</body>
+</html>

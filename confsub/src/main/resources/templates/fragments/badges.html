@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Colored badge for a SubmissionStatus. Use: <span th:replace="~{fragments/badges :: status(${s.status})}"></span> -->
+<span th:fragment="status(status)" class="badge"
+      th:classappend="${status.name() == 'ACCEPTED'} ? 'text-bg-success'
+                     : (${status.name() == 'REJECTED'} ? 'text-bg-danger'
+                     : (${status.name() == 'WITHDRAWN'} ? 'text-bg-light border' : 'text-bg-info'))"
+      th:text="${status.label}">Submitted</span>
+</body>
+</html>

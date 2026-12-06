@@ -1,0 +1,157 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+hide empty members
+skinparam class {
+  BackgroundColor White
+  BorderColor #14213d
+  ArrowColor #14213d
+}
+
+title Conference Submission System - Class Diagram (implemented version)
+
+enum ConferencePhase {
+  DRAFT
+  OPEN
+  UNDER_REVIEW
+  DECISIONS_PUBLISHED
+  CLOSED
+  + next() : ConferencePhase
+}
+
+enum RoleType {
+  PC_CHAIR
+  REVIEWER
+  AUTHOR
+}
+
+enum SubmissionStatus {
+  SUBMITTED
+  WITHDRAWN
+  ACCEPTED
+  REJECTED
+}
+
+enum DecisionOutcome {
+  ACCEPT
+  REJECT
+}
+
+class User {
+  - id : Long
+  - email : String
+  - passwordHash : String
+  - firstName : String
+  - lastName : String
+  - institution : String
+  - admin : boolean
+  - enabled : boolean
+  - createdAt : LocalDateTime
+  + getFullName() : String
+}
+
+class Conference {
+  - id : Long
+  - name : String
+  - acronym : String
+  - description : String
+  - submissionDeadline : LocalDateTime
+  - reviewDeadline : LocalDateTime
+  - notificationDate : LocalDate
+  - phase : ConferencePhase
+  - createdAt : LocalDateTime
+  + isOpenForSubmissions() : boolean
+  + isEditable() : boolean
+  + addTopic(name : String)
+}
+
+class Topic {
+  - id : Long
+  - name : String
+}
+
+class ConferenceRole {
+  - id : Long
+  - role : RoleType
+  - grantedAt : LocalDateTime
+}
+
+class Submission {
+  - id : Long
+  - title : String
+  - abstractText : String
+  - keywords : String
+  - pdfPath : String
+  - pdfOriginalName : String
+  - pdfSize : long
+  - status : SubmissionStatus
+  - submittedAt : LocalDateTime
+  - updatedAt : LocalDateTime
+  + isEditable() : boolean
+  + addAuthor(...)
+}
+
+class SubmissionAuthor {
+  - id : Long
+  - fullName : String
+  - email : String
+  - authorOrder : int
+  - corresponding : boolean
+}
+
+class Assignment {
+  - id : Long
+  - assignedAt : LocalDateTime
+  + isCompleted() : boolean
+}
+
+class Review {
+  - id : Long
+  - score : int  {-2..+2}
+  - confidence : int  {1..5}
+  - commentsToAuthors : String
+  - confidentialComments : String
+  - submittedAt : LocalDateTime
+  - updatedAt : LocalDateTime
+}
+
+class Decision {
+  - id : Long
+  - outcome : DecisionOutcome
+  - comment : String
+  - decidedAt : LocalDateTime
+}
+
+User "1" -- "0..*" ConferenceRole : holds >
+Conference "1" *-- "0..*" ConferenceRole : grants >
+Conference "1" *-- "1..*" Topic : covers >
+Conference "1" -- "0..*" Submission : receives >
+
+Submission "1" *-- "1..*" SubmissionAuthor : written by >
+SubmissionAuthor "0..*" -- "0..1" User : account >
+Submission "0..*" -- "1..*" Topic : about >
+
+Submission "1" -- "0..*" Assignment : reviewed through >
+Assignment "0..*" -- "1" User : reviewer >
+Assignment "1" *-- "0..1" Review : produces >
+
+Submission "1" -- "0..1" Decision : receives >
+Decision "0..*" -- "1" User : decided by >
+
+ConferenceRole ..> RoleType
+Conference ..> ConferencePhase
+Submission ..> SubmissionStatus
+Decision ..> DecisionOutcome
+
+note right of Assignment
+  Rule (FR-ASG-02): the reviewer
+  must not be an author of the
+  submission. Checked in ReviewService.
+end note
+
+note right of Review
+  Double-blind: authors see score,
+  confidence and commentsToAuthors
+  after publication, never the reviewer.
+end note
+@enduml

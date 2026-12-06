@@ -1,0 +1,101 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle stick
+skinparam shadowing false
+skinparam usecase {
+  BackgroundColor White
+  BorderColor Black
+}
+
+title Conference Submission System - Use Case Diagram
+
+' ---------- Actors ----------
+actor "Visitor" as Visitor
+actor "Registered user" as User
+actor "Author" as Author
+actor "Reviewer" as Reviewer
+actor "PC chair" as Chair
+actor "Administrator" as Admin
+actor "Mail server" as Mail <<system>>
+
+' Roles are granted per conference (ConferenceRole)
+User <|-- Author
+User <|-- Reviewer
+User <|-- Chair
+
+rectangle "Conference Submission System" {
+
+  ' --- Accounts ---
+  usecase "Browse open conferences" as UC_Browse
+  usecase "Create an account" as UC_Register
+  usecase "Log in / Log out" as UC_Login
+  usecase "Manage profile" as UC_Profile
+
+  ' --- Conferences ---
+  usecase "Create conference" as UC_CreateConf
+  usecase "Configure conference\n(topics, deadlines)" as UC_ConfigConf
+  usecase "Manage program committee" as UC_Committee
+  usecase "Change conference phase" as UC_Phase
+
+  ' --- Submissions ---
+  usecase "Submit paper\n(metadata + PDF)" as UC_Submit
+  usecase "Edit submission\nbefore deadline" as UC_EditSub
+  usecase "Withdraw submission" as UC_Withdraw
+  usecase "View decision\nand reviews" as UC_ViewDecision
+
+  ' --- Assignment ---
+  usecase "Assign reviewers" as UC_Assign
+  usecase "Check conflict of interest\n(author is not reviewer)" as UC_Conflict
+
+  ' --- Reviews ---
+  usecase "View assigned papers" as UC_ViewAssigned
+  usecase "Download paper\n(anonymized)" as UC_Download
+  usecase "Submit review\n(score, confidence, comments)" as UC_Review
+
+  ' --- Decisions ---
+  usecase "Monitor review progress" as UC_Monitor
+  usecase "Make decision\n(Accept / Reject)" as UC_Decide
+  usecase "Publish decisions" as UC_Publish
+  usecase "Notify authors" as UC_Notify
+
+  ' --- Administration ---
+  usecase "Manage user accounts" as UC_ManageUsers
+}
+
+' ---------- Associations ----------
+Visitor --> UC_Browse
+Visitor --> UC_Register
+
+User --> UC_Login
+User --> UC_Profile
+User --> UC_Browse
+User --> UC_CreateConf
+
+Author --> UC_Submit
+Author --> UC_EditSub
+Author --> UC_Withdraw
+Author --> UC_ViewDecision
+
+Reviewer --> UC_ViewAssigned
+Reviewer --> UC_Review
+
+Chair --> UC_ConfigConf
+Chair --> UC_Committee
+Chair --> UC_Phase
+Chair --> UC_Assign
+Chair --> UC_Monitor
+Chair --> UC_Decide
+Chair --> UC_Publish
+
+Admin --> UC_ManageUsers
+
+UC_Notify --> Mail
+
+' ---------- Include / Extend ----------
+UC_Assign ..> UC_Conflict : <<include>>
+UC_Review ..> UC_Download : <<include>>
+UC_EditSub ..> UC_Submit : <<extend>>
+UC_Publish ..> UC_Notify : <<include>>
+
+@enduml

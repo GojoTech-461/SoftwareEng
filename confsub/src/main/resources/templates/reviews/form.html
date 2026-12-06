@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Review')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container" style="max-width: 900px;">
+    <h1 class="h3 mb-1" th:text="${submission.title}">Title</h1>
+    <p class="text-muted mb-4">
+        Paper #<span th:text="${submission.id}">1</span> &middot;
+        <span th:text="${conference.acronym}">URD 2027</span> &middot;
+        review deadline <strong th:text="${#temporals.format(conference.reviewDeadline, 'dd MMM yyyy, HH:mm')}"></strong>
+    </p>
+
+    <!-- ===== Paper, without the authors (double-blind, NFR-PRI-01) ===== -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <h2 class="h5 mb-3">Paper</h2>
+            <dl class="row mb-0">
+                <dt class="col-sm-3">Topics</dt>
+                <dd class="col-sm-9">
+                    <span class="badge text-bg-secondary me-1" th:each="t : ${submission.topics}" th:text="${t.name}"></span>
+                </dd>
+                <dt class="col-sm-3" th:if="${submission.keywords != null}">Keywords</dt>
+                <dd class="col-sm-9" th:if="${submission.keywords != null}" th:text="${submission.keywords}"></dd>
+                <dt class="col-sm-3">Abstract</dt>
+                <dd class="col-sm-9" style="white-space: pre-line;" th:text="${submission.abstractText}"></dd>
+                <dt class="col-sm-3">PDF</dt>
+                <dd class="col-sm-9"><a th:href="@{/submissions/{id}/pdf(id=${submission.id})}" target="_blank">Open the PDF</a></dd>
+            </dl>
+        </div>
+    </div>
+
+    <!-- ===== Review form (FR-REV-03, FR-REV-04) ===== -->
+    <h2 class="h5 mb-3">Your review</h2>
+
+    <div class="alert alert-info" th:unless="${canReview}">
+        Reviews can no longer be submitted or edited for this paper.
+    </div>
+
+    <form th:action="@{/reviews/{id}(id=${assignment.id})}" th:object="${form}" method="post"
+          class="card card-body mb-5" novalidate>
+        <fieldset th:disabled="${!canReview}">
+            <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}">
+                <div th:each="e : ${#fields.globalErrors()}" th:text="${e}"></div>
+            </div>
+
+            <div class="mb-3">
+                <span class="form-label d-block">Overall score</span>
+                <div class="d-flex flex-wrap gap-3">
+                    <div class="form-check" th:each="v : ${ {2, 1, 0, -1, -2} }">
+                        <input class="form-check-input" type="radio" th:field="*{score}" th:value="${v}">
+                        <label class="form-check-label" th:for="${#ids.prev('score')}"
+                               th:text="${v == 2 ? '+2 Strong accept' : (v == 1 ? '+1 Weak accept' : (v == 0 ? '0 Borderline' : (v == -1 ? '-1 Weak reject' : '-2 Strong reject')))}">+2</label>
+                    </div>
+                </div>
+                <div class="text-danger small mt-1" th:if="${#fields.hasErrors('score')}" th:errors="*{score}"></div>
+            </div>
+
+            <div class="mb-3">
+                <label for="confidence" class="form-label">Your confidence</label>
+                <select th:field="*{confidence}" class="form-select" th:errorclass="is-invalid" style="max-width: 320px;">
+                    <option value="">Choose…</option>
+                    <option value="5">5 - Expert in this topic</option>
+                    <option value="4">4 - Confident</option>
+                    <option value="3">3 - Fairly confident</option>
+                    <option value="2">2 - Not very confident</option>
+                    <option value="1">1 - Outside my area</option>
+                </select>
+                <div class="invalid-feedback" th:errors="*{confidence}"></div>
+            </div>
+
+            <div class="mb-3">
+                <label for="commentsToAuthors" class="form-label">Comments to the authors</label>
+                <textarea th:field="*{commentsToAuthors}" rows="8" class="form-control" th:errorclass="is-invalid"></textarea>
+                <div class="invalid-feedback" th:errors="*{commentsToAuthors}"></div>
+                <div class="form-text">The authors will read these comments without knowing who wrote them.</div>
+            </div>
+
+            <div class="mb-4">
+                <label for="confidentialComments" class="form-label">Confidential comments to the PC <span class="text-muted fw-normal">(optional)</span></label>
+                <textarea th:field="*{confidentialComments}" rows="4" class="form-control" th:errorclass="is-invalid"></textarea>
+                <div class="invalid-feedback" th:errors="*{confidentialComments}"></div>
+                <div class="form-text">Never shown to the authors.</div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Save review</button>
+        </fieldset>
+    </form>
+</div>
+</body>
+</html>

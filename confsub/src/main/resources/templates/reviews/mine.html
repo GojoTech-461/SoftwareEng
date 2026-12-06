@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('My reviews')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container">
+    <h1 class="h3 mb-3">My reviews</h1>
+
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <div class="empty" th:if="${#lists.isEmpty(assignments)}">
+        <strong>No paper is assigned to you.</strong>
+        Papers appear here when a PC chair assigns them to you.
+    </div>
+
+    <table class="table table-hover align-middle" th:unless="${#lists.isEmpty(assignments)}">
+        <thead>
+        <tr><th>Paper</th><th>Conference</th><th>Review deadline</th><th>My review</th><th></th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="a : ${assignments}">
+            <td>
+                <span class="text-muted" th:text="'#' + ${a.submission.id}">#1</span>
+                <strong th:text="${a.submission.title}">Title</strong>
+            </td>
+            <td th:text="${a.submission.conference.acronym}">URD 2027</td>
+            <td th:text="${#temporals.format(a.submission.conference.reviewDeadline, 'dd MMM yyyy, HH:mm')}"></td>
+            <td>
+                <span class="badge text-bg-success" th:if="${a.completed}">Submitted</span>
+                <span class="badge text-bg-light border" th:unless="${a.completed}">To do</span>
+            </td>
+            <td class="text-end">
+                <a class="btn btn-sm btn-outline-primary" th:href="@{/reviews/{id}(id=${a.id})}"
+                   th:text="${a.completed} ? 'Open' : 'Write review'">Write review</a>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+</body>
+</html>

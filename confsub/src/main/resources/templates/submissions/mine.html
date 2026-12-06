@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('My submissions')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 m-0">My submissions</h1>
+        <a class="btn btn-outline-ink" th:href="@{/}">Browse open calls</a>
+    </div>
+
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <div class="empty" th:if="${#lists.isEmpty(submissions)}">
+        <strong>You have not submitted a paper yet.</strong>
+        Choose an open call for papers on the home page to submit one.
+    </div>
+
+    <table class="table table-hover align-middle" th:unless="${#lists.isEmpty(submissions)}">
+        <thead>
+        <tr><th>Paper</th><th>Conference</th><th>Status</th><th>Last update</th><th></th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="s : ${submissions}">
+            <td><strong th:text="${s.title}">Title</strong></td>
+            <td th:text="${s.conference.acronym}">URD 2027</td>
+            <td><span th:replace="~{fragments/badges :: status(${s.status})}"></span></td>
+            <td th:text="${#temporals.format(s.updatedAt, 'dd MMM yyyy, HH:mm')}"></td>
+            <td class="text-end">
+                <a class="btn btn-sm btn-outline-primary" th:href="@{/submissions/{id}(id=${s.id})}">Open</a>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+</body>
+</html>

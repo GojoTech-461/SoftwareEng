@@ -1,45 +1,75 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Home')}">
-    <link href="/css/style.css" rel="stylesheet">
-</head>
+<head th:replace="~{fragments/layout :: head('Home')}"></head>
 <body>
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
 
-<div class="container">
-    <h1 class="mb-1">Conference Submission System</h1>
-    <p class="lead text-muted" th:if="${currentEmail == null}">
-        Log in or create an account to submit a paper or organize a conference.
-    </p>
+<!-- Hero: what the site is for, centered -->
+<header class="hero">
+    <h1>Peer review for research days and workshops</h1>
+    <p>Submit your paper, review in double-blind and publish decisions, on a tool you host yourself.</p>
 
-    <h2 class="h4 mt-4 mb-3">Conferences open for submissions</h2>
+    <div class="actions" th:if="${currentEmail == null}">
+        <a class="btn btn-primary btn-lg" th:href="@{/register}">Create an account</a>
+        <a class="btn btn-outline-ink btn-lg" th:href="@{/login}">Log in</a>
+    </div>
+    <div class="actions" th:if="${currentEmail != null}">
+        <a class="btn btn-primary btn-lg" th:href="@{/conferences/new}">Create a conference</a>
+        <a class="btn btn-outline-ink btn-lg" th:href="@{/submissions/mine}">My submissions</a>
+    </div>
+</header>
 
-    <p th:if="${#lists.isEmpty(openConferences)}" class="text-muted">
-        No conference is open for submissions at the moment.
-    </p>
+<!-- Raised sheet with the open calls for papers (FR-CON-07) -->
+<main class="container">
+    <section class="sheet">
+        <div th:replace="~{fragments/layout :: messages}"></div>
 
-    <div class="row g-3">
-        <div class="col-md-6" th:each="c : ${openConferences}">
-            <div class="card h-100 shadow-sm">
-                <div class="card-body">
-                    <h3 class="h5 card-title">
-                        <span th:text="${c.acronym}">ACR</span>
-                        <small class="text-muted" th:text="${c.name}">Name</small>
-                    </h3>
-                    <p class="card-text" th:if="${!#strings.isEmpty(c.description)}" th:text="${c.description}"></p>
-                    <p class="mb-2">
-                        <span class="badge text-bg-secondary me-1" th:each="t : ${c.topics}" th:text="${t.name}"></span>
-                    </p>
-                    <ul class="list-unstyled small mb-0">
-                        <li><strong>Submission deadline:</strong>
-                            <span th:text="${#temporals.format(c.submissionDeadline, 'dd MMM yyyy, HH:mm')}"></span></li>
-                        <li><strong>Notification:</strong>
-                            <span th:text="${#temporals.format(c.notificationDate, 'dd MMM yyyy')}"></span></li>
-                    </ul>
-                </div>
+        <div class="sheet-header">
+            <h2>Open calls for papers</h2>
+            <p th:if="${!#lists.isEmpty(openConferences)}"
+               th:text="${#lists.size(openConferences) == 1 ? '1 conference is accepting submissions.' : #lists.size(openConferences) + ' conferences are accepting submissions.'}">
+                2 conferences are accepting submissions.
+            </p>
+        </div>
+
+        <!-- Empty state -->
+        <div class="empty" th:if="${#lists.isEmpty(openConferences)}">
+            <strong>No call for papers is open right now.</strong>
+            Organizers open a call when their conference starts accepting submissions.
+        </div>
+
+        <div class="row g-4 justify-content-center">
+            <div class="col-lg-6" th:each="c : ${openConferences}">
+                <article class="call">
+                    <!-- Deadline date block -->
+                    <div class="call-date">
+                        <span class="label">Deadline</span>
+                        <span class="day" th:text="${#temporals.format(c.submissionDeadline, 'dd')}">15</span>
+                        <span class="month" th:text="${#temporals.format(c.submissionDeadline, 'MMM yyyy')}">Dec 2026</span>
+                        <span class="time" th:text="${#temporals.format(c.submissionDeadline, 'HH:mm')}">23:59</span>
+                    </div>
+
+                    <div class="call-body">
+                        <h3 class="call-title" th:text="${c.acronym}">URD 2027</h3>
+                        <div class="call-name" th:text="${c.name}">UM6P Research Day</div>
+                        <p class="call-description" th:if="${!#strings.isEmpty(c.description)}"
+                           th:text="${c.description}">Description</p>
+
+                        <div class="call-topics">
+                            <span class="badge text-bg-secondary" th:each="t : ${c.topics}" th:text="${t.name}">Topic</span>
+                        </div>
+
+                        <div class="call-footer d-flex justify-content-between align-items-center gap-2">
+                            <span>Decisions announced by
+                                <strong th:text="${#temporals.format(c.notificationDate, 'dd MMM yyyy')}">20 Dec 2026</strong>.</span>
+                            <a class="btn btn-primary btn-sm"
+                               th:href="${currentEmail != null} ? @{/conferences/{id}/submit(id=${c.id})} : @{/login}">Submit a paper</a>
+                        </div>
+                    </div>
+                </article>
             </div>
         </div>
-    </div>
-</div>
+    </section>
+</main>
 </body>
 </html>

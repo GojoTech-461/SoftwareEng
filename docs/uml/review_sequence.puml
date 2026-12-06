@@ -1,0 +1,49 @@
+@startuml
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+autonumber
+
+title Sequence Diagram - PC chair assigns a reviewer
+
+actor "PC chair" as Chair
+boundary "ChairSubmissionController" as Ctrl
+control "ReviewService" as Service
+control "SubmissionService" as SubSvc
+entity "ConferenceRoleRepository" as Roles
+entity "AssignmentRepository" as Assign
+database "PostgreSQL" as DB
+
+Chair -> Ctrl : POST /conferences/{c}/submissions/{s}/assign\n(reviewerId)
+activate Ctrl
+Ctrl -> Service : assign(c, s, reviewerId, chairEmail)
+activate Service
+
+Service -> Service : getSubmissionForChair()\n(403 if not PC chair, 404 if unknown)
+
+alt conference not in UNDER_REVIEW or paper withdrawn
+  Service --> Ctrl : BusinessRuleException
+else
+  Service -> Roles : existsBy...Role(REVIEWER or PC_CHAIR)
+  Roles -> DB : SELECT
+  DB --> Roles : true / false
+  alt not a committee member
+    Service --> Ctrl : BusinessRuleException
+  else
+    Service -> SubSvc : isAuthor(submission, reviewer)
+    SubSvc --> Service : true / false
+    alt reviewer is an author (FR-ASG-02)
+      Service --> Ctrl : BusinessRuleException\n"cannot review their own paper"
+    else already assigned
+      Service --> Ctrl : BusinessRuleException
+    else OK
+      Service -> Assign : save(new Assignment)
+      Assign -> DB : INSERT INTO assignments
+      Service --> Ctrl : ok
+    end
+  end
+end
+deactivate Service
+
+Ctrl --> Chair : redirect to the submission page\n(flash message: success or error)
+deactivate Ctrl
+@enduml

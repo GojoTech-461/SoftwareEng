@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Submission')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container" style="max-width: 900px;">
+    <div class="d-flex justify-content-between align-items-start gap-3 mb-1">
+        <h1 class="h3 m-0" th:text="${submission.title}">Title</h1>
+        <span th:replace="~{fragments/badges :: status(${submission.status})}"></span>
+    </div>
+    <p class="text-muted mb-4">
+        Submission #<span th:text="${submission.id}">1</span> to
+        <strong th:text="${conference.acronym}">URD 2027</strong>
+    </p>
+
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <!-- ===== Decision and reviews: only after publication (FR-DEC-04, FR-REV-07) ===== -->
+    <div class="card mb-4" th:if="${decision != null}">
+        <div class="card-body">
+            <h2 class="h5">Decision:
+                <span th:text="${decision.outcome.label}"
+                      th:classappend="${decision.outcome.name() == 'ACCEPT'} ? 'text-success' : 'text-danger'">Accept</span>
+            </h2>
+            <p class="mb-0" th:if="${decision.comment != null}" th:text="${decision.comment}"></p>
+        </div>
+    </div>
+
+    <div class="card mb-4" th:unless="${#lists.isEmpty(reviews)}">
+        <div class="card-body">
+            <h2 class="h5 mb-3">Reviews</h2>
+            <!-- Reviewers stay anonymous: only "Review 1", "Review 2"... -->
+            <div class="border-bottom pb-3 mb-3" th:each="r, it : ${reviews}">
+                <div class="d-flex gap-3 mb-2">
+                    <strong th:text="'Review ' + ${it.count}">Review 1</strong>
+                    <span>Score: <strong th:text="${r.score > 0 ? '+' + r.score : r.score}">+1</strong></span>
+                    <span class="text-muted">Confidence: <span th:text="${r.confidence}">3</span>/5</span>
+                </div>
+                <p class="mb-0" style="white-space: pre-line;" th:text="${r.commentsToAuthors}"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Paper ===== -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <h2 class="h5 mb-3">Paper</h2>
+            <dl class="row mb-0">
+                <dt class="col-sm-3">Authors</dt>
+                <dd class="col-sm-9">
+                    <div th:each="a : ${submission.authors}">
+                        <span th:text="${a.fullName}">Name</span>
+                        <span class="text-muted" th:text="'(' + ${a.email} + ')'"></span>
+                        <span class="badge text-bg-secondary" th:if="${a.corresponding}">corresponding</span>
+                    </div>
+                </dd>
+                <dt class="col-sm-3">Topics</dt>
+                <dd class="col-sm-9">
+                    <span class="badge text-bg-secondary me-1" th:each="t : ${submission.topics}" th:text="${t.name}"></span>
+                </dd>
+                <dt class="col-sm-3" th:if="${submission.keywords != null}">Keywords</dt>
+                <dd class="col-sm-9" th:if="${submission.keywords != null}" th:text="${submission.keywords}"></dd>
+                <dt class="col-sm-3">Abstract</dt>
+                <dd class="col-sm-9" style="white-space: pre-line;" th:text="${submission.abstractText}"></dd>
+                <dt class="col-sm-3">PDF</dt>
+                <dd class="col-sm-9">
+                    <a th:href="@{/submissions/{id}/pdf(id=${submission.id})}" target="_blank"
+                       th:text="${submission.pdfOriginalName}">paper.pdf</a>
+                    <span class="text-muted" th:text="'(' + ${#numbers.formatDecimal(submission.pdfSize / 1048576.0, 1, 2)} + ' MB)'"></span>
+                </dd>
+                <dt class="col-sm-3">Submitted</dt>
+                <dd class="col-sm-9" th:text="${#temporals.format(submission.submittedAt, 'dd MMM yyyy, HH:mm')}"></dd>
+                <dt class="col-sm-3">Last update</dt>
+                <dd class="col-sm-9" th:text="${#temporals.format(submission.updatedAt, 'dd MMM yyyy, HH:mm')}"></dd>
+            </dl>
+        </div>
+    </div>
+
+    <!-- ===== Edit (FR-SUB-04): only before the deadline ===== -->
+    <div th:if="${submission.editable}">
+        <h2 class="h5 mb-3">Edit your submission</h2>
+        <form th:action="@{/submissions/{id}(id=${submission.id})}" th:object="${form}" method="post"
+              enctype="multipart/form-data" class="card card-body mb-4" novalidate>
+            <div th:replace="~{submissions/form-fields :: fields(${conference}, false)}"></div>
+            <button type="submit" class="btn btn-primary">Save changes</button>
+        </form>
+    </div>
+    <p class="text-muted" th:unless="${submission.editable}">
+        This submission can no longer be edited.
+    </p>
+
+    <!-- ===== Withdraw (FR-SUB-06) ===== -->
+    <form th:if="${submission.status.name() == 'SUBMITTED' and decision == null}"
+          th:action="@{/submissions/{id}/withdraw(id=${submission.id})}" method="post" class="mb-5"
+          onsubmit="return confirm('Withdraw this paper? It will not be reviewed.');">
+        <button type="submit" class="btn btn-outline-danger btn-sm">Withdraw this submission</button>
+    </form>
+</div>
+</body>
+</html>

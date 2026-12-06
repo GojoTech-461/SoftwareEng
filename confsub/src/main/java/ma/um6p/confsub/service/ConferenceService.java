@@ -10,10 +10,16 @@ import ma.um6p.confsub.dto.ConferenceForm;
 import ma.um6p.confsub.model.Conference;
 import ma.um6p.confsub.model.ConferencePhase;
 import ma.um6p.confsub.model.ConferenceRole;
+import ma.um6p.confsub.model.Decision;
+import ma.um6p.confsub.model.DecisionOutcome;
 import ma.um6p.confsub.model.RoleType;
+import ma.um6p.confsub.model.Submission;
+import ma.um6p.confsub.model.SubmissionStatus;
 import ma.um6p.confsub.model.User;
 import ma.um6p.confsub.repository.ConferenceRepository;
 import ma.um6p.confsub.repository.ConferenceRoleRepository;
+import ma.um6p.confsub.repository.DecisionRepository;
+import ma.um6p.confsub.repository.SubmissionRepository;
 import ma.um6p.confsub.repository.UserRepository;
 
 @Service
@@ -22,12 +28,17 @@ public class ConferenceService {
     private final ConferenceRoleRepository roleRepository;
     private final UserRepository userRepository;
     private final UserService userService;
+    private final SubmissionRepository submissionRepository;
+    private final DecisionRepository decisionRepository;
 
-    public ConferenceService(ConferenceRepository conferenceRepository, ConferenceRoleRepository roleRepository, UserRepository userRepository, UserService userService){
+    public ConferenceService(ConferenceRepository conferenceRepository, ConferenceRoleRepository roleRepository, UserRepository userRepository, UserService userService,
+                             SubmissionRepository submissionRepository, DecisionRepository decisionRepository){
         this.conferenceRepository = conferenceRepository;
         this.roleRepository = roleRepository;
         this.userRepository = userRepository;
         this.userService = userService;
+        this.submissionRepository = submissionRepository;
+        this.decisionRepository = decisionRepository;
     }
 
     private Conference findWithTopics(Long conferenceId){
@@ -131,9 +142,33 @@ public class ConferenceService {
             throw new BusinessRuleException("Add at least one topic before opening the submissions.");
 
         }
+        if(next == ConferencePhase.DECISIONS_PUBLISHED){
+            publishDecisions(conf);
+        }
 
         conf.setPhase(next);
         return next;
+    }
+
+    /**
+     * FR-DEC-03: publishing the decisions requires a decision for every submission
+     * that was not withdrawn; each submission becomes ACCEPTED or REJECTED.
+     */
+    private void publishDecisions(Conference conf){
+        List<Submission> pending = submissionRepository.findByConferenceIdAndStatus(conf.getId(), SubmissionStatus.SUBMITTED);
+        int missing = 0;
+        for(Submission submission : pending){
+            if(decisionRepository.findBySubmissionId(submission.getId()).isEmpty()){
+                missing++;
+            }
+        }
+        if(missing > 0){
+            throw new BusinessRuleException(missing + " submission(s) still have no decision. Decide on every paper before publishing.");
+        }
+        for(Submission submission : pending){
+            Decision decision = decisionRepository.findBySubmissionId(submission.getId()).orElseThrow();
+            submission.setStatus(decision.getOutcome() == DecisionOutcome.ACCEPT ? SubmissionStatus.ACCEPTED : SubmissionStatus.REJECTED);
+        }
     }
 
     @Transactional
