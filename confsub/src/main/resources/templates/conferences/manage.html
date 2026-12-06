@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Manage conference')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container" style="max-width: 960px;">
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 m-0">
+            <span th:text="${conference.acronym}"></span>
+            <small class="text-muted" th:text="${conference.name}"></small>
+        </h1>
+        <span class="badge fs-6 text-bg-primary" th:text="${conference.phase.label}"></span>
+    </div>
+
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <!-- ===== Phase (FR-CON-04) ===== -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="h5 mb-1">Phase</h2>
+                <p class="mb-0 small text-muted">
+                    Draft &rarr; Open for submissions &rarr; Under review &rarr; Decisions published &rarr; Closed.
+                    A phase change cannot be undone.
+                </p>
+            </div>
+            <form th:if="${nextPhase != null}" th:action="@{/conferences/{id}/phase(id=${conference.id})}" method="post"
+                  onsubmit="return confirm('Move to the next phase? This cannot be undone.');">
+                <button type="submit" class="btn btn-warning">
+                    Move to: <span th:text="${nextPhase.label}"></span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===== Configuration (FR-CON-02, FR-CON-03) ===== -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <h2 class="h5 mb-3">Configuration</h2>
+
+            <form th:if="${conference.editable}" th:action="@{/conferences/{id}(id=${conference.id})}"
+                  th:object="${form}" method="post" novalidate>
+                <div th:replace="~{conferences/form-fields :: fields(${conference.phase.name() != 'DRAFT'})}"></div>
+                <button type="submit" class="btn btn-primary">Save</button>
+            </form>
+
+            <!-- After the review has started: read-only summary -->
+            <dl class="row mb-0" th:unless="${conference.editable}">
+                <dt class="col-sm-4">Submission deadline</dt>
+                <dd class="col-sm-8" th:text="${#temporals.format(conference.submissionDeadline, 'dd MMM yyyy, HH:mm')}"></dd>
+                <dt class="col-sm-4">Review deadline</dt>
+                <dd class="col-sm-8" th:text="${#temporals.format(conference.reviewDeadline, 'dd MMM yyyy, HH:mm')}"></dd>
+                <dt class="col-sm-4">Notification date</dt>
+                <dd class="col-sm-8" th:text="${#temporals.format(conference.notificationDate, 'dd MMM yyyy')}"></dd>
+                <dt class="col-sm-4">Topics</dt>
+                <dd class="col-sm-8">
+                    <span class="badge text-bg-secondary me-1" th:each="t : ${conference.topics}" th:text="${t.name}"></span>
+                </dd>
+            </dl>
+        </div>
+    </div>
+
+    <!-- ===== Program committee (FR-CON-05, FR-CON-06) ===== -->
+    <div class="card shadow-sm mb-4" id="committee">
+        <div class="card-body">
+            <h2 class="h5 mb-3">Program committee</h2>
+
+            <table class="table align-middle">
+                <thead>
+                <tr><th>Name</th><th>Email</th><th>Institution</th><th>Role</th><th></th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="m : ${committee}">
+                    <td th:text="${m.user.fullName}"></td>
+                    <td th:text="${m.user.email}"></td>
+                    <td th:text="${m.user.institution}"></td>
+                    <td><span class="badge text-bg-info" th:text="${m.role.label}"></span></td>
+                    <td class="text-end">
+                        <form th:action="@{/conferences/{id}/members/{rid}/delete(id=${conference.id}, rid=${m.id})}"
+                              method="post" class="m-0" onsubmit="return confirm('Remove this member?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+
+            <!-- The person must already have an account -->
+            <form th:action="@{/conferences/{id}/members(id=${conference.id})}" method="post" class="row g-2">
+                <div class="col-md-6">
+                    <input type="email" name="email" class="form-control" placeholder="Email of a registered user" required>
+                </div>
+                <div class="col-md-3">
+                    <select name="role" class="form-select">
+                        <option value="REVIEWER">Reviewer</option>
+                        <option value="PC_CHAIR">PC chair</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-outline-primary w-100">Add to committee</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('My conferences')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 m-0">My conferences</h1>
+        <a class="btn btn-primary" th:href="@{/conferences/new}">+ Create a conference</a>
+    </div>
+
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <p th:if="${#lists.isEmpty(roles)}" class="text-muted">
+        You have no role in any conference yet.
+    </p>
+
+    <table class="table table-hover align-middle" th:unless="${#lists.isEmpty(roles)}">
+        <thead>
+        <tr>
+            <th>Conference</th>
+            <th>My role</th>
+            <th>Phase</th>
+            <th>Submission deadline</th>
+            <th></th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="r : ${roles}">
+            <td>
+                <strong th:text="${r.conference.acronym}"></strong>
+                <span class="text-muted" th:text="${r.conference.name}"></span>
+            </td>
+            <td><span class="badge text-bg-info" th:text="${r.role.label}"></span></td>
+            <td th:text="${r.conference.phase.label}"></td>
+            <td th:text="${#temporals.format(r.conference.submissionDeadline, 'dd MMM yyyy, HH:mm')}"></td>
+            <td class="text-end">
+                <a th:if="${r.role.name() == 'PC_CHAIR'}" class="btn btn-sm btn-outline-primary"
+                   th:href="@{/conferences/{id}/manage(id=${r.conference.id})}">Manage</a>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+</body>
+</html>

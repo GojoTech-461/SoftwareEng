@@ -1,0 +1,461 @@
+/* =========================================================
+   ConfSub - custom styles (loaded AFTER Bootstrap)
+
+   Idea: an academic "call for papers" board.
+   - Ink navy + paper white, like printed proceedings.
+   - Serif headings (Source Serif 4), clean sans body (IBM Plex Sans).
+   - The memorable element: each conference card starts with a
+     big deadline date block, because the deadline is what
+     authors care about first.
+   ========================================================= */
+
+:root {
+    /* Palette */
+    --ink: #14213d;          /* navy ink: text, navbar, primary buttons */
+    --ink-soft: #2b3a67;     /* hover states */
+    --paper: #ffffff;        /* cards, panels */
+    --mist: #eef1f6;         /* page background */
+    --line: #d9dfea;         /* borders */
+    --muted: #5b6478;        /* secondary text */
+    --signal: #b45309;       /* deadline accent (used sparingly) */
+
+    /* Depth: three elevation levels */
+    --lift-1: 0 1px 2px rgba(20, 33, 61, .06), 0 1px 1px rgba(20, 33, 61, .04);
+    --lift-2: 0 2px 4px rgba(20, 33, 61, .06), 0 8px 24px rgba(20, 33, 61, .08);
+    --lift-3: 0 4px 8px rgba(20, 33, 61, .06), 0 24px 48px rgba(20, 33, 61, .12);
+
+    --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+    --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+    /* Bootstrap variables */
+    --bs-body-font-family: var(--sans);
+    --bs-body-color: var(--ink);
+    --bs-body-bg: var(--mist);
+    --bs-border-color: var(--line);
+    --bs-link-color-rgb: 20, 33, 61;
+    --bs-link-hover-color-rgb: 43, 58, 103;
+}
+
+/* ---------- Base ---------- */
+body {
+    font-family: var(--sans);
+    background-color: var(--mist);
+    color: var(--ink);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, .h1, .h2, .h3, .h4 {
+    font-family: var(--serif);
+    font-weight: 600;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+}
+
+.h5, h5 {
+    font-weight: 600;
+}
+
+.text-muted {
+    color: var(--muted) !important;
+}
+
+/* Centered page column on every page */
+.container {
+    max-width: 1080px;
+}
+
+/* Visible keyboard focus */
+a:focus-visible,
+.btn:focus-visible,
+.form-control:focus-visible,
+.form-select:focus-visible {
+    outline: 3px solid rgba(43, 58, 103, .45);
+    outline-offset: 2px;
+    box-shadow: none;
+}
+
+/* ---------- Navigation bar ---------- */
+.navbar.bg-dark {
+    background-color: var(--ink) !important;
+    box-shadow: var(--lift-2);
+    padding-top: .9rem;
+    padding-bottom: .9rem;
+    margin-bottom: 0 !important;      /* the page header handles spacing */
+    position: relative;
+    z-index: 10;
+}
+
+.navbar-brand {
+    font-family: var(--serif);
+    font-weight: 700;
+    font-size: 1.4rem;
+    letter-spacing: -0.01em;
+}
+
+.navbar .nav-link {
+    color: rgba(255, 255, 255, .78) !important;
+    font-weight: 500;
+    border-radius: 6px;
+    padding: .4rem .85rem !important;
+}
+
+.navbar .nav-link:hover {
+    color: #fff !important;
+    background-color: rgba(255, 255, 255, .08);
+}
+
+/* Pages other than home: space below the navbar */
+.navbar + .container {
+    padding-top: 2.5rem;
+    padding-bottom: 3rem;
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+    border-radius: 6px;
+    font-weight: 500;
+    padding: .5rem 1.1rem;
+}
+
+.btn-sm {
+    padding: .3rem .75rem;
+}
+
+.btn-lg {
+    padding: .75rem 1.6rem;
+    font-size: 1.05rem;
+}
+
+.btn-primary {
+    --bs-btn-bg: var(--ink);
+    --bs-btn-border-color: var(--ink);
+    --bs-btn-hover-bg: var(--ink-soft);
+    --bs-btn-hover-border-color: var(--ink-soft);
+    --bs-btn-active-bg: var(--ink-soft);
+    --bs-btn-active-border-color: var(--ink-soft);
+    box-shadow: var(--lift-1);
+}
+
+.btn-outline-primary {
+    --bs-btn-color: var(--ink);
+    --bs-btn-border-color: var(--ink);
+    --bs-btn-hover-bg: var(--ink);
+    --bs-btn-hover-border-color: var(--ink);
+    --bs-btn-active-bg: var(--ink-soft);
+}
+
+.btn-outline-ink {
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    box-shadow: var(--lift-1);
+}
+
+.btn-outline-ink:hover {
+    border-color: var(--ink);
+    color: var(--ink);
+}
+
+/* =========================================================
+   Home page
+   ========================================================= */
+
+/* Hero: centered, on the mist background */
+.hero {
+    text-align: center;
+    padding: 5rem 1rem 7rem;
+    background:
+        radial-gradient(ellipse 60% 80% at 50% 0%, rgba(43, 58, 103, .10), transparent 70%),
+        var(--mist);
+    border-bottom: 1px solid var(--line);
+}
+
+.hero h1 {
+    font-size: clamp(2.2rem, 4.5vw, 3.4rem);
+    font-weight: 700;
+    line-height: 1.12;
+    max-width: 18ch;
+    margin: 0 auto 1.1rem;
+}
+
+.hero p {
+    font-size: 1.15rem;
+    color: var(--muted);
+    max-width: 52ch;
+    margin: 0 auto 2rem;
+}
+
+.hero .actions {
+    display: flex;
+    gap: .75rem;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+/* The "sheet": a raised white panel that overlaps the hero (depth) */
+.sheet {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: var(--lift-3);
+    margin-top: -4rem;
+    margin-bottom: 4rem;
+    padding: 2.5rem 2rem;
+    position: relative;
+}
+
+.sheet-header {
+    text-align: center;
+    margin-bottom: 2rem;
+}
+
+.sheet-header h2 {
+    font-size: 1.75rem;
+    margin-bottom: .35rem;
+}
+
+.sheet-header p {
+    color: var(--muted);
+    margin: 0;
+}
+
+/* ---------- Call for papers card ---------- */
+.call {
+    display: flex;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: var(--lift-1);
+    overflow: hidden;
+    height: 100%;
+}
+
+.call:hover {
+    border-color: var(--ink-soft);
+    box-shadow: var(--lift-2);
+}
+
+/* The deadline date block: the memorable element */
+.call-date {
+    flex: 0 0 96px;
+    background: var(--ink);
+    color: #fff;
+    text-align: center;
+    padding: 1.1rem .5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    border-bottom: 4px solid var(--signal);
+}
+
+.call-date .day {
+    font-family: var(--serif);
+    font-size: 2.6rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.call-date .month {
+    font-size: .95rem;
+    font-weight: 500;
+    margin-top: .3rem;
+}
+
+.call-date .time {
+    font-size: .8rem;
+    opacity: .7;
+    margin-top: .15rem;
+}
+
+.call-body {
+    padding: 1.2rem 1.4rem;
+    flex: 1;
+    min-width: 0;
+}
+
+.call-title {
+    font-family: var(--serif);
+    font-size: 1.3rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+.call-name {
+    color: var(--muted);
+    font-size: .95rem;
+    margin-bottom: .6rem;
+}
+
+.call-description {
+    font-size: .95rem;
+    margin-bottom: .8rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.call-topics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem;
+    margin-bottom: .9rem;
+}
+
+.call-footer {
+    font-size: .85rem;
+    color: var(--muted);
+    border-top: 1px solid var(--line);
+    padding-top: .7rem;
+}
+
+/* Empty state */
+.empty {
+    text-align: center;
+    border: 1px dashed var(--line);
+    border-radius: 10px;
+    padding: 3rem 1.5rem;
+    color: var(--muted);
+}
+
+.empty strong {
+    display: block;
+    font-family: var(--serif);
+    font-size: 1.25rem;
+    color: var(--ink);
+    margin-bottom: .4rem;
+}
+
+/* =========================================================
+   Shared components (other pages)
+   ========================================================= */
+
+/* Cards and forms in cards */
+.card {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: var(--lift-2);
+    background: var(--paper);
+}
+
+.card-title {
+    font-family: var(--serif);
+}
+
+form.card {
+    padding: 2rem !important;
+}
+
+/* Badges: topics, roles, phase */
+.badge {
+    font-weight: 500;
+    border-radius: 6px;
+    padding: .38em .7em;
+    font-size: .8rem;
+}
+
+.badge.text-bg-secondary {
+    background-color: var(--mist) !important;
+    color: var(--ink) !important;
+    border: 1px solid var(--line);
+}
+
+.badge.text-bg-info {
+    background-color: #e6f0ff !important;
+    color: #1d4ed8 !important;
+}
+
+.badge.text-bg-primary {
+    background-color: var(--ink) !important;
+}
+
+/* Forms */
+.form-label {
+    font-weight: 600;
+    font-size: .9rem;
+    color: var(--ink);
+}
+
+.form-control,
+.form-select {
+    border-radius: 6px;
+    border-color: var(--line);
+    padding: .55rem .8rem;
+    background-color: #fbfcfe;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--ink-soft);
+    background-color: #fff;
+    box-shadow: 0 0 0 .2rem rgba(43, 58, 103, .12);
+}
+
+/* Tables ("My conferences", committee) */
+.table {
+    --bs-table-bg: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: var(--lift-2);
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.table > :not(caption) > * > * {
+    padding: .85rem 1rem;
+}
+
+.table thead th {
+    background-color: #f7f9fc;
+    color: var(--muted);
+    font-size: .85rem;
+    font-weight: 600;
+}
+
+.card .table {
+    box-shadow: none;
+}
+
+/* Alerts (success / error messages) */
+.alert {
+    border: 1px solid var(--line);
+    border-left: 4px solid;
+    border-radius: 8px;
+    background: var(--paper);
+    box-shadow: var(--lift-1);
+    color: var(--ink);
+}
+
+.alert-success {
+    border-left-color: #15803d;
+}
+
+.alert-danger {
+    border-left-color: #b91c1c;
+}
+
+/* Login / register pages (body.bg-light) */
+body.bg-light {
+    background:
+        radial-gradient(ellipse 60% 50% at 50% 0%, rgba(43, 58, 103, .12), transparent 70%),
+        var(--mist) !important;
+}
+
+/* Small screens */
+@media (max-width: 576px) {
+    .hero {
+        padding: 3.5rem 1rem 6rem;
+    }
+    .sheet {
+        padding: 1.75rem 1rem;
+        border-radius: 10px;
+    }
+    .call-date {
+        flex-basis: 78px;
+    }
+    .call-date .day {
+        font-size: 2.1rem;
+    }
+}

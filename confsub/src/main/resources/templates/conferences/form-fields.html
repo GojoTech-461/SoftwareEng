@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+  Fields of the conference form, shared by the "new" and "manage" pages.
+  Parameter topicsLocked: true when topics can no longer be changed (phase after DRAFT).
+-->
+<div th:fragment="fields(topicsLocked)">
+
+    <div class="row">
+        <div class="col-md-3 mb-3">
+            <label for="acronym" class="form-label">Acronym</label>
+            <input type="text" th:field="*{acronym}" class="form-control" th:errorclass="is-invalid" placeholder="e.g. URD 2027">
+            <div class="invalid-feedback" th:errors="*{acronym}"></div>
+        </div>
+        <div class="col-md-9 mb-3">
+            <label for="name" class="form-label">Name</label>
+            <input type="text" th:field="*{name}" class="form-control" th:errorclass="is-invalid">
+            <div class="invalid-feedback" th:errors="*{name}"></div>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label for="description" class="form-label">Description <span class="text-muted">(optional)</span></label>
+        <textarea th:field="*{description}" rows="3" class="form-control" th:errorclass="is-invalid"></textarea>
+        <div class="invalid-feedback" th:errors="*{description}"></div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-4 mb-3">
+            <label for="submissionDeadline" class="form-label">Submission deadline</label>
+            <input type="datetime-local" th:field="*{submissionDeadline}" class="form-control" th:errorclass="is-invalid">
+            <div class="invalid-feedback" th:errors="*{submissionDeadline}"></div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <label for="reviewDeadline" class="form-label">Review deadline</label>
+            <input type="datetime-local" th:field="*{reviewDeadline}" class="form-control" th:errorclass="is-invalid">
+            <div class="invalid-feedback" th:errors="*{reviewDeadline}"></div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <label for="notificationDate" class="form-label">Notification date</label>
+            <input type="date" th:field="*{notificationDate}" class="form-control" th:errorclass="is-invalid">
+            <div class="invalid-feedback" th:errors="*{notificationDate}"></div>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label for="topicsText" class="form-label">Topics <span class="text-muted">(one per line)</span></label>
+        <textarea th:field="*{topicsText}" rows="4" class="form-control" th:errorclass="is-invalid"
+                  th:readonly="${topicsLocked}"></textarea>
+        <div class="invalid-feedback" th:errors="*{topicsText}"></div>
+        <div class="form-text" th:if="${topicsLocked}">Topics can only be changed in the Draft phase.</div>
+    </div>
+</div>
+</body>
+</html>
