@@ -86,8 +86,10 @@ Section~\ref{sec:limits} discusses the limitations and future work.
 
 \subsection{Actors}
 
-The system has five human actors. Roles are given \textbf{per conference}: the
+The implemented system has four human actors. Roles are given \textbf{per conference}: the
 same person can be an author in one conference and a reviewer in another.
+The Administrator foreseen in the SRS (FR-ACC-06) was not implemented, so it does
+not appear in the diagrams below, which show only what the application does.
 
 \noindent\begin{tabularx}{\textwidth}{l L}
   \toprule
@@ -97,7 +99,6 @@ same person can be an author in one conference and a reviewer in another.
   Author & Submit a paper, edit it before the deadline, withdraw it, read the decision and the reviews. \\
   Reviewer & See the assigned papers (without author names) and write reviews. \\
   PC chair & Create and configure a conference, manage the committee, assign reviewers, decide, publish. \\
-  Administrator & Manage user accounts (not implemented, see Section~\ref{sec:limits}). \\
   \bottomrule
 \end{tabularx}
 
@@ -144,9 +145,7 @@ SRS, grouped by area.
 \end{longtable}
 
 All \textbf{Essential} requirements are implemented except FR-ACC-06 (account
-deactivation): the \texttt{enabled} attribute already exists in the
-\texttt{User} entity and is checked at login, but there is no administration
-page yet. None of the Optional requirements were implemented, as planned in the
+deactivation): there is no administrator and no administration page yet. None of the Optional requirements were implemented, as planned in the
 Feasibility Study.
 
 % ===================================================
@@ -204,10 +203,9 @@ class is a JPA entity stored in its own table; enumerations are stored as text.
   \label{fig:class}
 \end{figure}
 
-Compared with the first sketch of the class diagram, three changes were made
-during the implementation:
+Compared with the first sketch of the class diagram, two changes were made
+during the implementation, and the administrator part was left out:
 \begin{itemize}
-  \item \texttt{User} has an \texttt{enabled} attribute, prepared for account deactivation (FR-ACC-06).
   \item \texttt{Assignment} has no status enumeration: an assignment is ``completed'' as soon as its \texttt{Review} exists, which avoids keeping two pieces of data in sync.
   \item \texttt{SubmissionAuthor} has an \emph{optional} link to \texttt{User}: a co-author does not need an account. When an account with the same e-mail exists, the link is made and the co-author gets the Author role.
 \end{itemize}
@@ -249,6 +247,17 @@ reviewer, including the conflict-of-interest rule (FR-ASG-02).
   \includegraphics[width=\textwidth]{review_sequence.png}
   \caption{Sequence diagram: the PC chair assigns a reviewer}
   \label{fig:sequence}
+\end{figure}
+
+The activity diagram in Figure~\ref{fig:activity} shows the whole review process
+over time, with one swimlane per participant: PC chair, author, system and
+reviewer.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[height=0.62\textheight,keepaspectratio]{activity_diagram.png}
+  \caption{Activity diagram of the review process}
+  \label{fig:activity}
 \end{figure}
 
 % ===================================================
@@ -440,7 +449,7 @@ final demonstration.
   T6 Conferences & 23--26/11 & 06/12 & About one week late. \\
   T7--T9 Submission, review, decision & 30/11--10/12 & 06/12 & Done together to recover the delay. \\
   T11 Tests & 07--17/12 & 06/12 & 53 unit tests written; all pass. \\
-  T12--T13 Report, presentation & 07--20/12 & & In progress. \\
+  T12--T13 Report, presentation & 07--20/12 & 11/12 & Presentation moved forward to 11 December. \\
   \bottomrule
 \end{tabularx}
 

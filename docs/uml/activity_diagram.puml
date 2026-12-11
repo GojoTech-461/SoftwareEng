@@ -1,0 +1,60 @@
+@startuml
+skinparam shadowing false
+
+title Activity Diagram - Conference review process
+
+|PC chair|
+start
+:Create conference (phase = DRAFT);
+:Configure topics, deadlines\nand program committee;
+:Open submissions (phase = OPEN);
+
+|Author|
+repeat
+  :Fill in metadata and upload PDF;
+  |System|
+  if (Before deadline and PDF valid (<= 10 MB)?) then (yes)
+    |System|
+    :Save submission (SUBMITTED);
+  else (no)
+    |System|
+    :Show error message;
+  endif
+  |Author|
+repeat while (Edit again before deadline?) is (yes) not (no)
+
+|System|
+:Submission deadline reached;
+:Lock submissions;
+
+|PC chair|
+:Move to UNDER_REVIEW;
+repeat
+  :Select a reviewer for a paper;
+  |System|
+  :Check conflict of interest;
+  |PC chair|
+repeat while (Reviewer is an author of the paper?) is (yes) not (no)
+|System|
+:Save assignment;
+
+|Reviewer|
+:Download anonymized paper;
+:Write review\n(score, confidence, comments);
+:Submit review;
+
+|PC chair|
+:Monitor review progress;
+:Make decision (Accept / Reject);
+:Publish decisions\n(phase = DECISIONS_PUBLISHED);
+
+|System|
+:Show decision and reviews to authors\n(without reviewer identity);
+
+|Author|
+:Read decision and reviews;
+
+|PC chair|
+:Close conference (phase = CLOSED);
+stop
+@enduml

@@ -44,8 +44,6 @@ class User {
   - firstName : String
   - lastName : String
   - institution : String
-  - admin : boolean
-  - enabled : boolean
   - createdAt : LocalDateTime
   + getFullName() : String
 }
